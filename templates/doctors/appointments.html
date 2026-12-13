@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% block page_title %}My Appointments{% endblock %}
+{% block content %}
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-icon blue"><i class="fas fa-list"></i></div>
+    <div><div class="stat-value">{{ total }}</div><div class="stat-label">Total</div></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon orange"><i class="fas fa-clock"></i></div>
+    <div><div class="stat-value">{{ pending }}</div><div class="stat-label">Pending</div></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon green"><i class="fas fa-check-circle"></i></div>
+    <div><div class="stat-value">{{ confirmed }}</div><div class="stat-label">Confirmed</div></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon purple"><i class="fas fa-flag-checkered"></i></div>
+    <div><div class="stat-value">{{ completed }}</div><div class="stat-label">Completed</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header" style="gap:12px;flex-wrap:wrap">
+    <div class="card-title">Appointments</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="btn btn-outline btn-sm" href="{% url 'appointments:doctor_appointments' %}">All</a>
+      <a class="btn btn-outline btn-sm" href="{% url 'appointments:doctor_appointments' %}?status=pending">Pending</a>
+      <a class="btn btn-outline btn-sm" href="{% url 'appointments:doctor_appointments' %}?status=confirmed">Confirmed</a>
+      <a class="btn btn-outline btn-sm" href="{% url 'appointments:doctor_appointments' %}?status=completed">Completed</a>
+      <a class="btn btn-outline btn-sm" href="{% url 'appointments:doctor_appointments' %}?status=rejected">Rejected</a>
+    </div>
+  </div>
+
+  <div class="table-container">
+    <table id="apptTable">
+      <thead>
+        <tr>
+          <th>Patient Name</th>
+          <th>Date</th>
+          <th>Time</th>
+          <th>Symptoms</th>
+          <th>Wait</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in appointments %}
+          <tr data-status="{{ a.status }}">
+            <td>{{ a.patient.get_full_name|default:a.patient.username }}</td>
+            <td>{{ a.date }}</td>
+            <td>{{ a.time_slot|time:"H:i" }}</td>
+            <td style="color:var(--text-light)">{{ a.symptoms|default:"—"|truncatechars:60 }}</td>
+            <td>{{ a.predicted_wait_time }} mins</td>
+            <td><span class="badge badge-{{ a.status }}">{{ a.status|title }}</span></td>
+            <td>
+              {% if a.status == 'pending' %}
+                <a class="btn btn-success btn-sm" href="{% url 'appointments:accept_appointment' a.id %}"><i class="fas fa-check"></i> Accept</a>
+                <a class="btn btn-danger btn-sm" href="{% url 'appointments:reject_appointment' a.id %}"><i class="fas fa-times"></i> Reject</a>
+              {% elif a.status == 'confirmed' %}
+                <a class="btn btn-primary btn-sm" href="{% url 'appointments:mark_complete' a.id %}"><i class="fas fa-flag-checkered"></i> Mark Complete</a>
+              {% else %}
+                —
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" style="text-align:center;color:var(--text-light);padding:22px">No appointments found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}
+

@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block page_title %}Book Appointment{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="page-eyebrow">Appointments</div><h2 class="page-heading">Book an appointment</h2><p class="page-description">Choose a doctor, preferred date and an available time slot.</p></div><div class="page-actions"><a href="{% url 'appointments:recommended_slots' %}" class="btn btn-secondary"><i class="fas fa-wand-magic-sparkles"></i> Suggested slots</a></div></div>
+<div class="content-grid">
+  <div class="card"><div class="card-header"><div class="card-header-left"><div class="section-icon"><i class="fas fa-calendar-plus"></i></div><div><div class="card-title">Appointment details</div><div class="card-kicker">Required fields are marked with *</div></div></div></div>
+    <form method="post">{% csrf_token %}
+      <div class="form-group"><label class="form-label">Doctor *</label><select class="form-control" name="doctor" required><option value="">Choose a doctor...</option>{% for doc in doctors %}<option value="{{ doc.pk }}">Dr. {{ doc.user.get_full_name }} — {{ doc.specialty }} (Rs. {{ doc.consultation_fee }})</option>{% endfor %}</select></div>
+      <div class="form-group"><label class="form-label">Preferred date *</label><input type="date" class="form-control" name="date" id="dateInput" required><div class="field-help">Choose today or a future date.</div></div>
+      <div class="form-group"><label class="form-label">Time slot *</label><div class="slot-grid" id="slotGrid">{% for time in time_slots %}<button type="button" class="slot-chip" onclick="selectSlot(this, '{{ time }}')"><span class="slot-time">{{ time }}</span><span class="wait">Standard 30-minute slot</span></button>{% endfor %}</div><input type="hidden" name="time_slot" id="timeSlotInput" required></div>
+      <div class="form-group"><label class="form-label">Symptoms / reason for visit</label><textarea class="form-control" name="symptoms" rows="4" placeholder="Briefly describe the reason for your visit..."></textarea></div>
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center"><i class="fas fa-calendar-check"></i> Confirm booking</button>
+    </form>
+  </div>
+  <div class="stack"><div class="card soft"><div class="card-title" style="margin-bottom:15px">Booking checklist</div><div class="info-list"><div class="info-item"><div class="info-item-icon"><i class="fas fa-user-doctor"></i></div><div><strong>Select a doctor</strong><span>Choose the specialty you need.</span></div></div><div class="info-item"><div class="info-item-icon"><i class="fas fa-calendar-day"></i></div><div><strong>Pick a date and time</strong><span>Select the slot that works for you.</span></div></div><div class="info-item"><div class="info-item-icon"><i class="fas fa-circle-check"></i></div><div><strong>Confirm your request</strong><span>The doctor can then accept or reject it.</span></div></div></div></div><div class="notice"><i class="fas fa-wand-magic-sparkles"></i><div>After booking, MediAI estimates your wait time with the trained appointment-demand model. For ranked choices, use AI Recommended Slots.</div></div></div>
+</div>
+{% endblock %}
+{% block scripts %}<script>function selectSlot(el,time){document.querySelectorAll('.slot-chip').forEach(c=>c.classList.remove('selected'));el.classList.add('selected');document.getElementById('timeSlotInput').value=time;}const d=document.getElementById('dateInput');if(d){d.min=new Date().toISOString().split('T')[0];}</script>{% endblock %}

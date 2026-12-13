@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block page_title %}Patient Dashboard{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><div class="page-eyebrow">Patient portal</div><h2 class="page-heading">Welcome, {{ user.first_name|default:user.username }}</h2><p class="page-description">Manage appointments, review your activity, and find a convenient time to visit.</p></div>
+  <div class="page-actions"><a href="{% url 'appointments:recommended_slots' %}" class="btn btn-secondary"><i class="fas fa-wand-magic-sparkles"></i> Suggested slots</a><a href="{% url 'appointments:book_appointment' %}" class="btn btn-primary"><i class="fas fa-calendar-plus"></i> Book appointment</a></div>
+</div>
+<div class="stats-grid">
+  <div class="stat-card"><div class="stat-icon blue"><i class="fas fa-calendar-check"></i></div><div><div class="stat-value">{{ upcoming|length }}</div><div class="stat-label">Upcoming</div></div></div>
+  <div class="stat-card"><div class="stat-icon green"><i class="fas fa-circle-check"></i></div><div><div class="stat-value">{{ past_count }}</div><div class="stat-label">Completed</div></div></div>
+  <div class="stat-card"><div class="stat-icon red"><i class="fas fa-ban"></i></div><div><div class="stat-value">{{ cancelled_count }}</div><div class="stat-label">Cancelled</div></div></div>
+  <div class="stat-card"><div class="stat-icon purple"><i class="fas fa-folder-open"></i></div><div><div class="stat-value">{{ total_count }}</div><div class="stat-label">All appointments</div></div></div>
+</div>
+<div class="content-grid">
+  <div class="card">
+    <div class="card-header"><div class="card-header-left"><div class="section-icon"><i class="fas fa-calendar-days"></i></div><div><div class="card-title">Upcoming appointments</div><div class="card-kicker">Your next scheduled visits</div></div></div><a href="{% url 'appointments:appointment_history' %}" class="btn btn-secondary btn-sm">View all</a></div>
+    {% if upcoming %}<div class="table-container"><table><thead><tr><th>Doctor</th><th>Date & time</th><th>Status</th><th></th></tr></thead><tbody>{% for apt in upcoming %}<tr><td><div class="table-person"><div class="mini-avatar">DR</div><div><div class="table-primary">Dr. {{ apt.doctor.user.get_full_name }}</div><div class="table-secondary">{{ apt.doctor.specialty }}</div></div></div></td><td><div class="table-primary">{{ apt.date|date:"M d, Y" }}</div><div class="table-secondary">{{ apt.time_slot|time:"g:i A" }}</div></td><td><span class="badge badge-{{ apt.status }}">{{ apt.status|title }}</span></td><td><a href="{% url 'appointments:cancel_appointment' apt.pk %}" class="btn btn-secondary btn-sm" onclick="return confirm('Cancel this appointment?')">Cancel</a></td></tr>{% endfor %}</tbody></table></div>
+    {% else %}<div class="empty-state"><div class="empty-icon"><i class="far fa-calendar"></i></div><h3>No upcoming appointments</h3><p>Book a visit when you are ready.</p><a href="{% url 'appointments:book_appointment' %}" class="btn btn-primary">Book appointment</a></div>{% endif %}
+  </div>
+  <div class="stack">
+    <div class="card recommendation-card"><span class="ai-label"><i class="fas fa-sparkles"></i> Smart scheduling</span><h3 style="font-size:17px;margin:14px 0 7px">Find a quieter appointment time</h3><p style="font-size:12.5px;color:var(--text-light);margin-bottom:16px">Compare available time slots using the current recommendation feature. A trained ML model will replace the demo scoring in the ML phase.</p><a href="{% url 'appointments:recommended_slots' %}" class="btn btn-outline" style="width:100%;justify-content:center">Explore suggested slots</a></div>
+    <div class="card"><div class="card-title" style="margin-bottom:15px">Quick actions</div><div class="info-list"><a class="info-item" href="{% url 'appointments:book_appointment' %}" style="text-decoration:none"><div class="info-item-icon"><i class="fas fa-calendar-plus"></i></div><div><strong>Book an appointment</strong><span>Choose a doctor, date and time</span></div></a><a class="info-item" href="{% url 'appointments:appointment_history' %}" style="text-decoration:none"><div class="info-item-icon"><i class="fas fa-clock-rotate-left"></i></div><div><strong>Appointment history</strong><span>Review previous and upcoming visits</span></div></a></div></div>
+  </div>
+</div>
+{% endblock %}

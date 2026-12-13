@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+{% block page_title %}Admin Dashboard{% endblock %}
+{% block content %}
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-icon blue"><i class="fas fa-user-md"></i></div>
+    <div><div class="stat-value">{{ total_doctors }}</div><div class="stat-label">Total Doctors</div></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon green"><i class="fas fa-users"></i></div>
+    <div><div class="stat-value">{{ total_patients }}</div><div class="stat-label">Total Patients</div></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon orange"><i class="fas fa-calendar-day"></i></div>
+    <div><div class="stat-value">{{ total_appointments_today }}</div><div class="stat-label">Today's Appointments</div></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon red"><i class="fas fa-bed"></i></div>
+    <div><div class="stat-value">{{ occupied_beds }}/{{ total_beds }}</div><div class="stat-label">Beds Occupied</div></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon purple"><i class="fas fa-clock"></i></div>
+    <div><div class="stat-value">{{ pending_appointments }}</div><div class="stat-label">Pending Approvals</div></div>
+  </div>
+</div>
+
+<div style="display:flex;gap:12px;margin-bottom:24px">
+  <a href="{% url 'adminpanel:manage_doctors' %}" class="btn btn-primary"><i class="fas fa-plus"></i> Add Doctor</a>
+  <a href="{% url 'adminpanel:ai_analytics' %}" class="btn btn-outline"><i class="fas fa-chart-line"></i> View Analytics</a>
+  <a href="{% url 'adminpanel:manage_resources' %}" class="btn btn-outline"><i class="fas fa-bed"></i> Manage Resources</a>
+</div>
+
+<div class="card" style="margin-bottom:24px">
+  <div class="card-header"><h3 class="card-title">Patient Inflow Today</h3></div>
+  <div class="chart-container"><canvas id="inflowChart"></canvas></div>
+</div>
+
+<div class="charts-grid" style="margin-bottom:24px">
+  <div class="card">
+    <div class="card-header"><h3 class="card-title">Bed Occupancy Forecast (Next 7 Days)</h3></div>
+    <div class="chart-container"><canvas id="bedChart"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h3 class="card-title">Doctor Workload</h3></div>
+    <div class="chart-container"><canvas id="workloadChart"></canvas></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h3 class="card-title">Recent Appointments</h3></div>
+  <div class="table-container">
+    <table>
+      <thead><tr><th>Patient</th><th>Doctor</th><th>Date</th><th>Time</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for apt in recent_appointments %}
+        <tr>
+          <td>{{ apt.patient.get_full_name }}</td>
+          <td>Dr. {{ apt.doctor.user.get_full_name }}</td>
+          <td>{{ apt.date }}</td>
+          <td>{{ apt.time_slot }}</td>
+          <td><span class="badge badge-{{ apt.status }}">{{ apt.status|title }}</span></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" style="text-align:center;color:#6b7280">No appointments yet</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script id="inflow-labels" type="application/json">{{ inflow_labels|safe }}</script>
+<script id="inflow-data" type="application/json">{{ inflow_data|safe }}</script>
+<script id="bed-labels" type="application/json">{{ bed_labels|safe }}</script>
+<script id="bed-data" type="application/json">{{ bed_data|safe }}</script>
+<script id="doctor-labels" type="application/json">{{ doctor_labels|safe }}</script>
+<script id="doctor-counts" type="application/json">{{ doctor_counts|safe }}</script>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const inflowLabels = JSON.parse(document.getElementById('inflow-labels').textContent);
+const inflowData = JSON.parse(document.getElementById('inflow-data').textContent);
+const bedLabels = JSON.parse(document.getElementById('bed-labels').textContent);
+const bedData = JSON.parse(document.getElementById('bed-data').textContent);
+const wlLabels = JSON.parse(document.getElementById('doctor-labels').textContent);
+const wlData = JSON.parse(document.getElementById('doctor-counts').textContent);
+
+new Chart(document.getElementById('inflowChart'), {
+  type: 'bar',
+  data: { labels: inflowLabels, datasets: [{ label: 'Patients', data: inflowData, backgroundColor: 'rgba(26,115,232,0.7)', borderRadius: 6 }]},
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }}, scales: { y: { beginAtZero: true, ticks: { precision: 0 }}}}
+});
+
+new Chart(document.getElementById('bedChart'), {
+  type: 'line',
+  data: { labels: bedLabels, datasets: [{ label: 'Beds Occupied', data: bedData, borderColor: '#00bcd4', backgroundColor: 'rgba(0,188,212,0.1)', fill: true, tension: 0.4 }]},
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }}, scales: { y: { beginAtZero: true }}}
+});
+
+new Chart(document.getElementById('workloadChart'), {
+  type: 'bar',
+  data: { labels: wlLabels, datasets: [{ data: wlData, backgroundColor: 'rgba(16,185,129,0.75)', borderRadius: 8 }]},
+  options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }}, scales: { x: { beginAtZero: true, ticks: { precision: 0 }}}}
+});
+</script>
+{% endblock %}

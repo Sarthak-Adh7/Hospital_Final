@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block page_title %}Bed & Resource Management{% endblock %}
+{% block content %}
+<div class="stats-grid">
+  <div class="stat-card"><div class="stat-icon blue"><i class="fas fa-bed"></i></div><div><div class="stat-value">{{ total }}</div><div class="stat-label">Total Beds</div></div></div>
+  <div class="stat-card"><div class="stat-icon red"><i class="fas fa-user-injured"></i></div><div><div class="stat-value">{{ occupied }}</div><div class="stat-label">Occupied Beds</div></div></div>
+  <div class="stat-card"><div class="stat-icon green"><i class="fas fa-check-circle"></i></div><div><div class="stat-value">{{ available }}</div><div class="stat-label">Available Beds</div></div></div>
+  <div class="stat-card"><div class="stat-icon orange"><i class="fas fa-percent"></i></div><div><div class="stat-value">{{ occupancy_pct }}%</div><div class="stat-label">Current Occupancy</div></div></div>
+</div>
+
+<div class="card" style="margin-bottom:18px">
+  <div class="card-header"><div><div class="card-title">Add Hospital Resource</div><div style="color:var(--text-light);font-size:13px;margin-top:4px">Beds can be assigned to admitted patients. Rooms and equipment are tracked separately.</div></div></div>
+  <form method="post">{% csrf_token %}
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px">
+      <div class="form-group"><label class="form-label">Name / Bed Number</label><input class="form-control" name="name" placeholder="e.g. Bed A-101" required></div>
+      <div class="form-group"><label class="form-label">Type</label><select class="form-control" name="resource_type"><option value="bed">Bed</option><option value="room">Room</option><option value="equipment">Equipment</option></select></div>
+      <div class="form-group"><label class="form-label">Location</label><input class="form-control" name="location" value="Ward A"></div>
+      <div class="form-group"><label class="form-label">Notes</label><input class="form-control" name="notes" placeholder="Optional"></div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="btn btn-primary" type="submit"><i class="fas fa-plus"></i> Add Resource</button></div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-header"><div><div class="card-title">Beds & Resources</div><div style="color:var(--text-light);font-size:13px;margin-top:4px">Admission changes current occupancy immediately; the AI forecast uses this real bed state.</div></div></div>
+  <div class="resource-grid">
+    {% for r in resources %}
+    <div class="resource-card {% if r.is_occupied %}occupied{% else %}available{% endif %}">
+      <div class="resource-icon">{% if r.resource_type == 'bed' %}🛏️{% elif r.resource_type == 'room' %}🚪{% else %}🔧{% endif %}</div>
+      <div class="resource-name">{{ r.name }}</div>
+      <div style="margin-top:6px"><span class="badge badge-completed">{{ r.resource_type|title }}</span></div>
+      <div style="margin-top:6px;color:var(--text-light);font-size:12px">{{ r.location }}</div>
+      {% if r.resource_type == 'bed' %}
+        {% if r.is_occupied %}
+          <div style="margin-top:10px;font-weight:700;color:var(--danger)">Occupied</div>
+          <div style="font-size:13px;margin-top:6px"><strong>Patient:</strong> {{ r.assigned_patient.get_full_name|default:r.assigned_patient.username }}</div>
+          {% if r.admitted_at %}<div style="font-size:12px;color:var(--text-light)">Admitted {{ r.admitted_at|date:"M d, Y H:i" }}</div>{% endif %}
+          {% if r.expected_discharge_date %}<div style="font-size:12px;color:var(--text-light)">Expected discharge {{ r.expected_discharge_date|date:"M d, Y" }}</div>{% endif %}
+          <form method="post" action="{% url 'adminpanel:discharge_patient' r.id %}" style="margin-top:12px">{% csrf_token %}<button class="btn btn-success btn-sm" type="submit"><i class="fas fa-sign-out-alt"></i> Discharge</button></form>
+        {% else %}
+          <div style="margin-top:10px;font-weight:700;color:var(--success)">Available</div>
+          <form method="post" action="{% url 'adminpanel:admit_patient' r.id %}" style="margin-top:10px;text-align:left">{% csrf_token %}
+            <label class="form-label">Assign patient</label>
+            <select class="form-control" name="patient" required><option value="">Choose patient</option>{% for p in patients %}<option value="{{ p.id }}">{{ p.get_full_name|default:p.username }} ({{ p.username }})</option>{% endfor %}</select>
+            <label class="form-label" style="margin-top:8px">Expected discharge</label><input class="form-control" type="date" name="expected_discharge_date">
+            <button class="btn btn-primary btn-sm" type="submit" style="margin-top:10px"><i class="fas fa-procedures"></i> Admit</button>
+          </form>
+        {% endif %}
+      {% else %}
+        <div style="margin-top:10px;color:var(--text-light);font-size:13px">{{ r.notes|default:"Tracked resource" }}</div>
+      {% endif %}
+    </div>
+    {% empty %}<div style="grid-column:1/-1;color:var(--text-light);text-align:center;padding:28px">No resources yet. Add beds above to begin occupancy tracking.</div>{% endfor %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,19 @@
+{
+  "appointment_model": {
+    "wait_time": {
+      "mae": 2.864,
+      "rmse": 3.609,
+      "r2": 0.854
+    },
+    "load_percent": {
+      "mae": 4.11,
+      "rmse": 5.221,
+      "r2": 0.933
+    }
+  },
+  "bed_occupancy_model": {
+    "mae": 0.035,
+    "rmse": 0.067,
+    "r2": 0.931
+  }
+}

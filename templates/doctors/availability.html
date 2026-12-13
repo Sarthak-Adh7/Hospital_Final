@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% block page_title %}Set Availability{% endblock %}
+{% block content %}
+
+<div class="card" style="margin-bottom:18px">
+  <div style="display:flex;gap:14px;align-items:flex-start">
+    <div class="stat-icon purple" style="width:48px;height:48px"><i class="fas fa-clock"></i></div>
+    <div>
+      <div style="font-weight:700;margin-bottom:4px">Manage your working hours</div>
+      <div style="color:var(--text-light);font-size:13px">
+        Patients can only book appointments during the hours you enable below.
+      </div>
+    </div>
+  </div>
+</div>
+
+<form method="post" class="card">
+  {% csrf_token %}
+  <div style="display:flex;flex-direction:column;gap:12px">
+    {% for d in days_data %}
+    <div style="border:1px solid #f1f5f9;border-radius:14px;padding:16px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap">
+      <div style="min-width:220px">
+        <div style="font-weight:700;color:{% if d.num < 5 %}var(--success){% else %}var(--warning){% endif %}">{{ d.name }}</div>
+        <div style="color:var(--text-light);font-size:12px" id="label_{{ d.num }}">
+          {% if d.is_available %}Available{% else %}Day Off{% endif %}
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <label style="display:flex;align-items:center;gap:10px;font-size:13px">
+          <input type="checkbox" name="available_{{ d.num }}" id="available_{{ d.num }}" {% if d.is_available %}checked{% endif %} />
+          Enable
+        </label>
+
+        <div>
+          <div class="form-label">Start</div>
+          <input class="form-control" style="width:140px" type="time" name="start_{{ d.num }}" id="start_{{ d.num }}" value="{{ d.start_time }}" />
+        </div>
+        <div>
+          <div class="form-label">End</div>
+          <input class="form-control" style="width:140px" type="time" name="end_{{ d.num }}" id="end_{{ d.num }}" value="{{ d.end_time }}" />
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div style="display:flex;justify-content:flex-end;margin-top:18px">
+    <button class="btn btn-primary" type="submit"><i class="fas fa-save"></i> Save Availability</button>
+  </div>
+</form>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const days = [{% for d in days_data %}{{ d.num }}{% if not forloop.last %},{% endif %}{% endfor %}];
+  function syncDay(day){
+    const cb = document.getElementById(`available_${day}`);
+    const start = document.getElementById(`start_${day}`);
+    const end = document.getElementById(`end_${day}`);
+    const label = document.getElementById(`label_${day}`);
+    const enabled = cb.checked;
+    start.disabled = !enabled;
+    end.disabled = !enabled;
+    label.textContent = enabled ? "Available" : "Day Off";
+    start.style.opacity = enabled ? "1" : "0.5";
+    end.style.opacity = enabled ? "1" : "0.5";
+  }
+  days.forEach(d => {
+    document.getElementById(`available_${d}`).addEventListener('change', () => syncDay(d));
+    syncDay(d);
+  });
+</script>
+{% endblock %}
+
